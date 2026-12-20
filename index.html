@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guess the term</title>
+<meta name="claude:search" content="A party word game for phones: one player holds the phone to their forehead while a partner explains the business term on screen without saying it. Swipe up for a correct guess and down to pass; each round lasts one minute and the terms get harder with every correct answer. Dark high-contrast card with a timer bar, score and difficulty bars, like a forehead charades guessing game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--paper:#FAF9F7;--ink:#13171A;--cream:#F1EDE6;--gold:#C9A24D;--ok:#2F9E5F;--hot:#FF6F59;
+  --bg:var(--paper);--fg:var(--ink);--soft:#5d6266;--line:#e3e0da;--chip:#efece6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:var(--ink);--fg:var(--cream);--soft:#a9a59e;--line:#2a3035;--chip:#1d2226}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:var(--ink);--fg:var(--cream);--soft:#a9a59e;--line:#2a3035;--chip:#1d2226}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.dark{background:var(--ink);color:var(--cream)}
+/* the game screens live in a stage that is turned sideways when the phone won't rotate the page itself */
+#stage{position:fixed;inset:0}
+#stage .screen{position:absolute}
+#stage.rot{inset:auto;left:50%;top:50%}
+#stage.rot .screen{padding:18px 24px}
+.switch{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;color:var(--soft);cursor:pointer}
+.switch input{appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;cursor:pointer;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg);transition:left .15s}
+.switch input:checked{background:var(--fg)}
+.switch input:checked::after{left:21px}
+.switch input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#note{font-size:15px;color:var(--hot);margin:0;max-width:40ch}
+/* results laid out sideways: score and buttons on the left, the round's words on the right */
+#stage.land #done .wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:36px;row-gap:12px;align-content:start}
+#stage.land #done .wrap>*{grid-column:1}
+#stage.land #done #list{grid-column:2;grid-row:1 / span 4;columns:2 150px;column-gap:24px}
+#stage.land #done #list li{break-inside:avoid;padding:8px 0;font-size:15px}
+#stage.land #final{font-size:clamp(72px,22vmin,140px)}
+.mono{display:block;height:20px;width:auto;aspect-ratio:1660/600;color:currentColor}
+h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.btn{appearance:none;border:0;border-radius:16px;font:600 19px/1 Poppins,system-ui,sans-serif;min-height:64px;padding:0 28px;cursor:pointer;background:var(--fg);color:var(--bg)}
+.btn.ghost{background:var(--chip);color:var(--fg)}
+.btn:focus-visible,.link:focus-visible,.mini:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.link{appearance:none;background:none;border:0;padding:10px 0;min-height:44px;font:500 15px Poppins,system-ui,sans-serif;color:var(--fg);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+/* home */
+#home{align-items:center}
+.top,.hero,.wrap{width:100%;max-width:540px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.lede{margin:0;color:var(--soft);font-size:17px;max-width:36ch}
+.how{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.how li{display:flex;align-items:center;gap:14px}
+.how svg{flex:none;width:40px;height:40px;border-radius:12px;padding:9px;background:var(--chip);stroke:var(--fg);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.how b{font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;color:var(--soft);font-size:15px}
+.tag{font-size:13px;color:var(--soft);text-align:center;letter-spacing:.02em}
+
+/* countdown */
+#ready{align-items:center;justify-content:center;text-align:center;gap:6px}
+#ready p{margin:0;font-size:clamp(20px,5.5vmin,30px);font-weight:600}
+#ready small{font-size:15px;color:#a9a59e}
+#count{font-size:clamp(120px,42vmin,280px);font-weight:800;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+
+/* play */
+#play{touch-action:none;gap:10px;cursor:grab}
+.bar{height:8px;border-radius:8px;background:#262c31;overflow:hidden;flex:none}
+#fill{height:100%;width:100%;background:var(--gold)}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+#secs{font-size:clamp(36px,9vmin,64px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;min-width:2.2ch}
+.hud .mono{height:clamp(14px,3.2vmin,20px);opacity:.28}
+.lv{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:14px;color:#a9a59e}
+.lv span{display:flex;gap:5px}
+.lv i{display:block;width:18px;height:8px;border-radius:3px;background:#2b3237}
+.lv i.on{background:var(--gold)}
+#cardbox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:0;overflow:hidden}
+#cat{font-size:clamp(14px,3.4vmin,20px);color:var(--gold);font-weight:500}
+#term{width:100%;margin:0;font-weight:800;line-height:1.04;letter-spacing:-.02em;overflow-wrap:normal;word-break:normal;hyphens:none}
+#sub{font-size:clamp(15px,3.6vmin,22px);color:#b9b4ac;max-width:32ch;margin:0}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex:none}
+#score{font-size:clamp(28px,7vmin,48px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#score small{display:block;font-size:14px;font-weight:500;color:#a9a59e;margin-bottom:6px}
+.hint{font-size:14px;color:#8d8983;text-align:right;line-height:1.5}
+.desk{display:none;gap:10px}
+@media (hover:hover) and (pointer:fine){.desk{display:flex}}
+.mini{appearance:none;border:1px solid #39424a;background:#1c2125;color:var(--cream);border-radius:12px;min-height:44px;padding:0 16px;font:500 15px Poppins,system-ui,sans-serif;cursor:pointer}
+#play.hurry #secs{color:var(--hot)}
+#flash{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(48px,16vmin,120px);letter-spacing:-.02em;opacity:0;pointer-events:none;transition:opacity .22s}
+#flash.ok{background:var(--ok);color:#fff;opacity:1}
+#flash.pass{background:var(--gold);color:var(--ink);opacity:1}
+#flash.end{background:var(--ink);color:var(--cream);opacity:1}
+@media (prefers-reduced-motion:reduce){#flash{transition:none}}
+
+/* results */
+#done{align-items:center;overflow-y:auto;touch-action:pan-y}
+.wrap{display:flex;flex-direction:column;gap:18px;padding-block:8px}
+#final{font-size:clamp(96px,30vw,168px);font-weight:800;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.final{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.final p{margin:0 0 10px;color:var(--soft);font-size:17px}
+.final b{color:var(--fg)}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#list li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}
+#list em{font-style:normal;font-size:14px;white-space:nowrap;padding-top:2px}
+#list .ok em{color:var(--ok);font-weight:600}
+#list .no{color:var(--soft)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1 1 180px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bvs" viewBox="0 0 1660 600"><path fill="currentColor" fill-rule="evenodd" d="M0 0L391.67 0C418.07 0 442.68 13.36 457.07 35.49L562.96 198.4C558.92 223.33 553.11 236.49 537.4 256.1C606.7 287.29 676 323.71 676 415C676 521.86 587.51 600 484 600L54 600L54 84C54 59.2 16.3 17.94 0 0ZM182 234L388 234C422.79 234 451 205.79 451 171C451 136.21 422.79 108 388 108L182 108ZM182 492L461 492C502.42 492 536 458.42 536 417C536 375.58 502.42 342 461 342L182 342Z"/><path fill="currentColor" d="M465.5 0L633.5 0L855.5 341.54L1077.5 0L1245.5 0L855.5 600Z"/><path fill="currentColor" d="M1660 0L1589.8 108L1323 108C1288.21 108 1260 136.21 1260 171C1260 205.79 1288.21 234 1323 234L1450 234C1534.25 234 1658 310.85 1658 417C1658 527.19 1551.97 600 1450 600L904 600L992 492L1442 492C1483.42 492 1517 458.42 1517 417C1517 375.58 1483.42 342 1442 342L1312 342C1252.08 342 1129.84 291.21 1129.84 226.4L1253.93 35.49C1268.32 13.36 1292.93 0 1319.33 0Z"/></symbol>
+</svg>
+
+<section id="home" class="screen">
+  <div class="top"><svg class="mono" role="img" aria-label="BVS"><use href="#bvs"/></svg><button class="link" id="mute" type="button">Sound on</button></div>
+  <div class="hero">
+    <h1>Guess the term</h1>
+    <p class="lede">Hold the phone sideways on your forehead, screen facing out. Your partner explains the business term on screen without saying it.</p>
+    <ul class="how">
+      <li><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span><b>Flip the screen up</b> when you guess it: +1 point</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span><b>Flip the screen down</b> to pass. No penalty</span></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>One minute</b> to get as many as you can</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M5 20v-4M10 20v-8M15 20v-12M20 20V4"/></svg><span>Starts easy and <b>gets harder</b> with every correct guess</span></li>
+    </ul>
+    <button class="btn" id="start" type="button">Start</button>
+    <p id="note" hidden></p>
+    <div class="row"><span>Best on this phone: <b id="best">0</b></span><label class="switch" for="swap"><input type="checkbox" id="swap">Swap flip directions</label></div>
+  </div>
+  <div class="tag">Business Vibe Scene</div>
+</section>
+
+<div id="stage">
+<section id="ready" class="screen dark" hidden>
+  <p id="rmsg">Phone on your forehead</p>
+  <div id="count">3</div>
+  <small id="rsub">Screen facing your partner</small>
+</section>
+
+<section id="play" class="screen dark" hidden>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="hud">
+    <div id="secs">60</div>
+    <svg class="mono" aria-hidden="true"><use href="#bvs"/></svg>
+    <div class="lv"><span id="bars"><i></i><i></i><i></i><i></i><i></i></span><div id="lvname">Warm-up</div></div>
+  </div>
+  <div id="cardbox">
+    <div id="cat">Money</div>
+    <p id="term">Profit</p>
+    <p id="sub"></p>
+  </div>
+  <div class="foot">
+    <div id="score"><small>Score</small><span id="pts">0</span></div>
+    <div class="desk"><button class="mini" id="kpass" type="button">Pass (↓)</button><button class="mini" id="kok" type="button">Correct (↑)</button></div>
+    <div class="hint" id="hint">Screen up: correct<br>Screen down: pass</div>
+  </div>
+  <div id="flash"></div>
+</section>
+
+<section id="done" class="screen" hidden>
+  <div class="wrap">
+    <div class="top"><svg class="mono" role="img" aria-label="BVS"><use href="#bvs"/></svg></div>
+    <h1>Time's up</h1>
+    <div class="final"><div id="final">0</div><p>correct<br><span id="newbest"></span>Best <b id="best2">0</b></p></div>
+    <div class="btns"><button class="btn" id="again" type="button">Play again</button><button class="btn ghost" id="homebtn" type="button">Home</button></div>
+    <ol id="list"></ol>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ROUND = 60;                       // seconds per game
+const CATS = {m: 'Money', k: 'Marketing', l: 'Sales', w: 'Workplace', o: 'Operations', s: 'Startups',
+  e: 'Economics', i: 'Investing', x: 'Strategy', g: 'Legal', t: 'Tech'};
+
+// The word bank. Tier 1 is everyday words anyone can explain; tier 5 is for people who live and breathe business.
+// Each entry is "category:Term" or "category:Term~what the letters stand for" (shown small, to help the explainer).
+const BANK = [
+[1, `m:Money|m:Cash|m:Bank|m:Salary|m:Savings|m:Loan|m:Debt|m:Rent|m:Tax|m:Budget|m:Credit card|m:Receipt|m:Invoice|m:Profit|m:Loss|m:Price|m:Price tag|m:Gift card|m:ATM~Cash machine|m:Wallet|m:Piggy bank|m:Pocket money|m:Payday|m:Electricity bill|k:Logo|k:Brand|k:Advertisement|k:Billboard|k:Slogan|k:Free sample|k:Coupon|k:Discount|k:Packaging|k:TV commercial|k:Flyer|k:Mascot|k:Jingle|l:Customer|l:Sale|l:Shop|l:Cashier|l:Checkout|l:Shopping cart|l:Online shopping|l:Black Friday|l:Refund|l:Warranty|l:Vending machine|l:Barcode|l:Bargain|l:Customer service|l:Complaint|l:Delivery|l:Street market|l:Window shopping|l:Shopping mall|w:Boss|w:Office|w:Meeting|w:Team|w:Manager|w:Job interview|w:CV~Resume|w:Email|w:Deadline|w:Contract|w:Promotion|w:Bonus|w:Overtime|w:Day off|w:Coffee break|w:Presentation|w:Spreadsheet|w:Business card|w:Handshake|w:Briefcase|w:Uniform|w:Employee|w:Colleague|w:Retirement|w:Commute|w:Name tag|w:Lunch break|o:Factory|o:Warehouse|o:Product|o:Supplier|o:Delivery truck|o:Assembly line|o:Out of stock|s:Investor|s:Owner|s:Business partner|s:Headquarters|s:Competitor`],
+[2, `s:Startup|m:Revenue|e:Inflation|k:Marketing|s:Franchise|l:Wholesale|l:Retail|e:Monopoly|o:Logistics|i:Shareholder|i:Stock market|i:Dividend|x:Merger|m:Bankruptcy|e:Recession|w:Brainstorming|w:Networking|w:Freelancer|w:Internship|l:Commission|l:Subscription|k:Influencer|k:Target audience|x:Market share|o:Supply chain|o:Inventory|s:Crowdfunding|s:Pitch|s:Elevator pitch|s:Business plan|x:Mission statement|g:Trademark|g:Patent|g:Copyright|m:Insurance|m:Mortgage|e:Exchange rate|e:Currency|e:Import|e:Export|e:Tariff|o:Quality control|o:Outsourcing|w:Remote work|w:Layoff|w:Resignation|w:Performance review|w:Team building|w:Job description|e:Minimum wage|m:Pension|w:Strike|w:Trade union|l:Negotiation|l:Auction|l:Haggling|k:Loyalty card|l:Flash sale|k:Pop-up shop|s:Food truck|s:Side hustle|s:Small business|s:Family business|s:Entrepreneur|w:CEO~Chief executive officer|x:Board of directors|m:Annual report|k:Press release|k:Sponsorship|k:Customer review|k:Word of mouth|l:Cold call|l:Door-to-door sales|l:Telemarketing|l:Sales target|m:Profit margin|x:Price war|l:Bulk buying|m:Credit score|m:Interest rate|m:Down payment|m:Instalments|m:Mobile wallet|i:Cryptocurrency|i:Real estate|m:Landlord|g:Lease|w:Probation period|w:Dress code|w:Payslip|t:Website|t:Online store|k:Hashtag|k:Giveaway|l:Price list`],
+[3, `m:Cash flow|m:Break-even point|i:ROI~Return on investment|x:KPI~Key performance indicator|m:Gross margin|m:Net profit|i:Equity|s:Venture capital|s:Angel investor|s:Valuation|s:Unicorn|i:IPO~Initial public offering|x:Acquisition|g:Due diligence|x:Stakeholder|x:Benchmarking|x:SWOT analysis~Strengths, weaknesses, opportunities, threats|k:Market research|k:Focus group|k:USP~Unique selling point|k:Brand loyalty|l:Customer retention|l:Churn rate|k:Conversion rate|l:Sales funnel|l:Lead generation|l:Upselling|l:Cross-selling|l:B2B~Business to business|l:B2C~Business to consumer|t:E-commerce|s:Dropshipping|s:Bootstrapping|s:Pivot|s:MVP~Minimum viable product|s:Scalability|s:Burn rate|s:Runway|m:Overhead|m:Fixed costs|m:Variable costs|m:Depreciation|m:Liquidity|m:Assets|m:Liabilities|m:Balance sheet|m:Income statement|m:Audit|g:Compliance|e:Economies of scale|e:Supply and demand|x:Competitive advantage|k:Niche market|k:Rebranding|k:Viral marketing|k:SEO~Search engine optimisation|k:Affiliate marketing|s:Freemium|o:Agile|x:OKRs~Objectives and key results|t:CRM~Customer relationship management|k:Brand ambassador|k:Market segmentation|k:Customer persona|k:A/B testing|k:Call to action|t:Landing page|k:Retargeting|k:Content marketing|l:Loss leader|l:Bundle pricing|e:Gig economy|e:Sharing economy|s:Pitch deck|s:Co-founder|s:Sweat equity|s:Startup accelerator|s:Incubator|t:Hackathon|x:Joint venture|i:Stock options|m:Microfinance|m:Overdraft|m:Collateral|m:Bad debt|m:Petty cash|w:Payroll|w:Onboarding|w:Headhunter|w:Burnout|w:Work-life balance|w:Micromanagement|w:Org chart|w:Glass ceiling|w:Corporate ladder|o:Bottleneck|t:Chatbot|t:Cybersecurity`],
+[4, `m:EBITDA~Earnings before interest, tax, depreciation and amortisation|m:Amortisation|m:Working capital|m:Accounts receivable|m:Accounts payable|i:Leverage|i:Hedging|i:Short selling|i:Bear market|i:Bull market|x:Blue ocean strategy|x:Disruptive innovation|s:Product-market fit|x:Network effect|x:Flywheel effect|k:CAC~Customer acquisition cost|k:LTV~Customer lifetime value|s:ARR~Annual recurring revenue|s:MRR~Monthly recurring revenue|s:Unit economics|e:Opportunity cost|e:Sunk cost|e:Diminishing returns|e:Price elasticity|x:Vertical integration|x:Horizontal integration|x:Synergy|w:Golden parachute|s:Vesting|s:Cap table~Capitalisation table|s:Term sheet|s:Series A|s:Convertible note|s:Dilution|s:Exit strategy|x:Hostile takeover|i:Leveraged buyout|i:Private equity|i:Arbitrage|i:Market cap~Market capitalisation|i:P/E ratio~Price-to-earnings ratio|i:Index fund|i:ETF~Exchange-traded fund|i:Compound interest|i:Diversification|i:Portfolio|i:Blue-chip stock|i:Penny stock|i:Hedge fund|i:Bond|i:Treasury bill|m:Credit rating|e:Sovereign debt|e:Trade deficit|e:GDP~Gross domestic product|e:Fiscal policy|e:Monetary policy|e:Central bank|e:Devaluation|e:Black market|m:Capital gains|g:Tax haven|m:COGS~Cost of goods sold|s:Lean startup|k:Growth hacking|x:TAM~Total addressable market|x:Go-to-market strategy|k:Value proposition|k:Brand equity|k:NPS~Net Promoter Score|k:Customer journey|l:Omnichannel|o:White label|o:Private label|t:SaaS~Software as a service|t:API~Application programming interface|t:Cloud computing|t:Business intelligence|o:Inventory turnover|o:Offshoring|g:Royalties|g:Licensing|g:Non-compete clause|g:NDA~Non-disclosure agreement|g:Intellectual property|o:Make-or-buy decision`],
+[5, `x:Economic moat|e:Black swan event|e:Moral hazard|e:Tragedy of the commons|x:Game theory|x:Nash equilibrium|x:Pareto principle~The 80/20 rule|w:Parkinson's law|w:Peter principle|x:Goodhart's law|e:Jevons paradox|e:Creative destruction|e:Quantitative easing|e:Stagflation|i:Yield curve|s:Liquidation preference|s:Pro rata rights|s:Down round|s:Anti-dilution clause|x:Poison pill|i:Basis point|i:Derivatives|i:Securitisation|i:Credit default swap|g:Fiduciary duty|g:Transfer pricing|m:Zero-based budgeting|o:Kaizen|o:Six Sigma|o:Lean manufacturing|o:Just-in-time inventory|o:Bullwhip effect|x:Principal-agent problem|e:Information asymmetry|k:Shrinkflation|k:Greenwashing|x:Survivorship bias|k:Anchoring effect|k:Decoy effect|l:Price discrimination|l:Dynamic pricing|l:Surge pricing|o:Planned obsolescence|x:Cannibalisation|k:Long tail|x:Winner takes all|x:Two-sided market|e:Regulatory capture|e:Rent-seeking|e:Too big to fail|e:Bailout|e:Austerity|e:Hyperinflation|e:Purchasing power parity|e:Comparative advantage|e:Invisible hand|e:Laissez-faire|e:Keynesian economics|l:Dutch auction|l:Reverse auction|i:Dead cat bounce|i:Market correction|i:Margin call|w:Golden handcuffs|g:Escrow|g:Letter of credit|o:Kanban|o:Theory of constraints|x:Balanced scorecard|x:Porter's five forces|x:BCG matrix|x:Value chain|x:Core competency|x:First-mover advantage|x:Switching costs|x:Barrier to entry|e:Economies of scope|k:Veblen goods|e:Sunk cost fallacy|e:Loss aversion|e:Nudge theory|e:Behavioural economics`],
+];
+const LEVELS = ['Warm-up', 'Easy', 'Medium', 'Hard', 'Expert'];
+
+// A stable difficulty score per term, 1-100: the tier sets the band (tier 1 = 1-20 ... tier 5 = 81-100),
+// a hash of the term spreads the words evenly inside it.
+const hash = s => { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const TERMS = [];
+{
+  const seen = new Set();
+  for (const [tier, list] of BANK) for (const raw of list.split('|')) {
+    const r = raw.trim(); if (r.length < 3) continue;
+    const [term, sub = ''] = r.slice(2).split('~');
+    const id = term.toLowerCase();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    TERMS.push({id, term, sub, cat: CATS[r[0]] || 'Business', tier, d: (tier - 1) * 20 + 1 + hash(id) % 20});
+  }
+}
+
+const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
+const store = {
+  get(k, f) { try { const v = localStorage.getItem(k); return v == null ? f : JSON.parse(v); } catch (e) { return f; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+
+// ---- difficulty ladder
+// The target difficulty depends only on how many correct guesses there have been, so every game climbs the
+// same way: 8 at the start, ~42 after 5 correct, ~63 after 10, ~77 after 15, ~85 after 20. Passes don't move it.
+const target = c => 100 - 92 * Math.exp(-c / 11);
+
+let G = null;          // the game in progress
+function pick() {
+  const t = target(G.correct);
+  let w = 6, pool = [];
+  while (w <= 60) {    // the closest band that still offers a real choice
+    pool = TERMS.filter(x => !G.used.has(x.id) && Math.abs(x.d - t) <= w);
+    if (pool.length >= 5) break;
+    w += 6;
+  }
+  if (!pool.length) pool = TERMS.filter(x => !G.used.has(x.id));
+  if (!pool.length) { G.used.clear(); pool = TERMS.slice(); }
+  // random pick, favouring words this phone hasn't shown lately and a change of category
+  const wts = pool.map(x => (G.recent.has(x.id) ? 0.08 : 1) * (x.cat === G.lastCat ? 0.35 : 1) * (1.25 - Math.abs(x.d - t) / (w + 1)));
+  let r = rnd() * wts.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) { r -= wts[i]; if (r <= 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+
+// ---- sound (made in the browser, so the page needs no files)
+let ac = null, muted = store.get('bvs-guess-muted', false);
+const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} };
+function tone(f, d, type = 'sine', g = 0.18, at = 0) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + d + 0.03);
+}
+const SFX = {
+  count: () => tone(523, 0.12, 'triangle', 0.16),
+  go: () => { tone(659, 0.12, 'triangle', 0.18); tone(988, 0.3, 'triangle', 0.18, 0.1); },
+  ok: () => { tone(880, 0.13, 'triangle', 0.2); tone(1319, 0.24, 'triangle', 0.18, 0.08); },
+  pass: () => { tone(330, 0.16, 'sine', 0.18); tone(247, 0.22, 'sine', 0.14, 0.07); },
+  tick: () => tone(1100, 0.05, 'square', 0.04),
+  end: () => { tone(196, 0.7, 'sawtooth', 0.1); tone(147, 0.8, 'sawtooth', 0.09, 0.04); },
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+let wl = null;
+async function wake(on) {
+  try {
+    if (on && navigator.wakeLock) wl = await navigator.wakeLock.request('screen');
+    if (!on && wl) { await wl.release(); wl = null; }
+  } catch (e) {}
+}
+
+// ---- screens
+const SCREENS = ['home', 'ready', 'play', 'done'];
+const show = id => SCREENS.forEach(s => { $(s).hidden = s !== id; });
+
+function renderHome() {
+  $('best').textContent = store.get('bvs-guess-best', 0);
+  $('mute').textContent = muted ? 'Sound off' : 'Sound on';
+  show('home');
+}
+
+function fit() {             // the largest size at which the term fits the card without breaking a word
+  const el = $('term'), box = $('cardbox');
+  let s = Math.min(box.clientWidth * 0.18, box.clientHeight * 0.34, 160), n = 0;
+  el.style.fontSize = s + 'px';
+  while ((el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > box.clientHeight * 0.72) && s > 20 && n++ < 50) {
+    s *= 0.93; el.style.fontSize = s + 'px';
+  }
+}
+
+function put(x) {
+  G.cur = x; G.used.add(x.id); G.lastCat = x.cat; G.order.push(x.id);
+  $('cat').textContent = x.cat;
+  $('term').textContent = x.term;
+  $('sub').textContent = x.sub;
+  $('sub').hidden = !x.sub;
+  [...$('bars').children].forEach((b, i) => b.classList.toggle('on', i < x.tier));
+  $('lvname').textContent = LEVELS[x.tier - 1];
+  fit();
+}
+
+// ---- motion: which way the screen faces
+// z is the vertical part of the screen's outward direction: +1 facing the ceiling, 0 upright, -1 facing the floor.
+// x is the vertical part of the phone's (portrait) right edge: +1 when that edge points up.
+// Both come from the standard deviceorientation angles, so they read the same on iPhone and Android.
+const TILT = {on: 0.6, off: 0.32};   // flip past ~37 deg to answer; back within ~19 deg of upright to re-arm
+const M = {live: false, z: 0, x: 0, armed: false, calm: 0};
+let swap = store.get('bvs-guess-swap', false);
+addEventListener('deviceorientation', e => {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  M.live = true;
+  M.z = Math.cos(b) * Math.cos(g);
+  M.x = -Math.cos(b) * Math.sin(g);
+  const now = performance.now();
+  if (Math.abs(M.z) < TILT.off) { if (!M.calm) M.calm = now; if (now - M.calm > 200) M.armed = true; } else M.calm = 0;
+  if (!G || !G.running || !M.armed) return;
+  if (M.z > TILT.on) { M.armed = false; act(swap ? 'pass' : 'ok'); }
+  else if (M.z < -TILT.on) { M.armed = false; act(swap ? 'ok' : 'pass'); }
+});
+
+// ---- landscape whatever the phone's rotation setting
+// Android: fullscreen + orientation lock. Where the page stays portrait (iPhone, or a refused lock), the stage
+// holding the game screens is drawn turned 90 degrees, towards whichever edge the sensors say is up.
+const st = $('stage');
+let rot = 0;
+function layout() {
+  st.classList.toggle('land', !!rot || innerWidth > innerHeight);
+  if (!rot || innerWidth > innerHeight) { st.classList.remove('rot'); st.style.cssText = ''; }
+  else {
+    st.classList.add('rot');
+    st.style.width = innerHeight + 'px'; st.style.height = innerWidth + 'px';
+    st.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+  }
+  if (!$('play').hidden) fit();
+}
+const turnTo = () => { rot = innerHeight > innerWidth ? (M.live && M.x < -0.3 ? -90 : 90) : 0; layout(); };
+function landscape(on) {
+  try {
+    if (on) {
+      const de = document.documentElement;
+      const p = !document.fullscreenElement && de.requestFullscreen ? de.requestFullscreen({navigationUI: 'hide'}) : Promise.resolve();
+      return p.catch(() => {}).then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape').catch(() => {}) : 0);
+    }
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  } catch (e) {}
+  return Promise.resolve();
+}
+
+function start() {
+  // one tap starts everything that needs a tap: sound, the iPhone motion permission, fullscreen and the lock
+  audio(); wake(true);
+  const R = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;
+  const perm = typeof R === 'function' ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
+  const land = landscape(true);
+  G = {correct: 0, used: new Set(), order: [], log: [], recent: new Set(store.get('bvs-guess-recent', [])),
+    lastCat: '', cur: null, running: false, lock: false, endAt: 0, lastTick: 0, touch: false};
+  $('pts').textContent = '0';
+  $('play').classList.remove('hurry');
+  $('flash').className = ''; $('flash').textContent = '';
+  $('hint').innerHTML = swap ? 'Screen down: correct<br>Screen up: pass' : 'Screen up: correct<br>Screen down: pass';
+  $('rmsg').textContent = 'Phone on your forehead';
+  $('rsub').textContent = 'Sideways, screen facing your partner';
+  $('count').textContent = '';
+  show('ready'); turnTo();
+  const t0 = performance.now();
+  Promise.all([perm, land]).then(() => setTimeout(turnTo, 250));
+  const waitUpright = () => {
+    if (!G || $('ready').hidden) return;
+    if (M.live) {
+      if (Math.abs(M.x) > 0.6) turnTo();
+      if (M.armed) return countdown();
+      $('rsub').textContent = 'Hold it upright, screen facing your partner';
+    } else if (performance.now() - t0 > 2500) {
+      G.touch = true;
+      $('rsub').textContent = 'Motion sensors are off: swipe up or down on the screen instead';
+      $('hint').innerHTML = 'Swipe up: correct<br>Swipe down: pass';
+      return countdown();
+    }
+    setTimeout(waitUpright, 100);
+  };
+  waitUpright();
+}
+
+function countdown() {
+  let n = 3;
+  $('rmsg').textContent = 'Get ready';
+  $('count').textContent = n; SFX.count();
+  const step = () => {
+    if (!G || $('ready').hidden) return;
+    n -= 1;
+    if (n > 0) { $('count').textContent = n; SFX.count(); setTimeout(step, 1000); return; }
+    SFX.go(); buzz(60);
+    show('play');
+    G.running = true; G.endAt = performance.now() + ROUND * 1000;
+    put(pick());
+    requestAnimationFrame(tick);
+  };
+  setTimeout(step, 1000);
+}
+
+function tick() {
+  if (!G || !G.running) return;
+  const left = Math.max(0, G.endAt - performance.now()), s = Math.ceil(left / 1000);
+  $('secs').textContent = s;
+  $('fill').style.width = (left / (ROUND * 10)) + '%';
+  if (s <= 10 && s > 0 && s !== G.lastTick) { G.lastTick = s; SFX.tick(); $('play').classList.add('hurry'); }
+  if (left <= 0) return end();
+  requestAnimationFrame(tick);
+}
+
+function act(kind) {
+  if (!G || !G.running || G.lock) return;
+  G.lock = true;
+  const ok = kind === 'ok';
+  G.log.push({term: G.cur.term, ok});
+  if (ok) { G.correct += 1; $('pts').textContent = G.correct; SFX.ok(); buzz(40); } else { SFX.pass(); buzz([20, 40, 20]); }
+  const f = $('flash'); f.className = ok ? 'ok' : 'pass'; f.textContent = ok ? 'Correct' : 'Pass';
+  setTimeout(() => {
+    if (!G || !G.running) return;
+    put(pick());
+    f.className = ''; G.lock = false;
+  }, 480);
+}
+
+function end() {
+  G.running = false;
+  if (G.cur && !G.lock) G.log.push({term: G.cur.term, ok: false, last: true});
+  SFX.end(); buzz(300); wake(false);
+  const f = $('flash'); f.className = 'end'; f.textContent = "Time's up";
+  const best = store.get('bvs-guess-best', 0), score = G.correct;
+  if (score > best) store.set('bvs-guess-best', score);
+  store.set('bvs-guess-recent', [...G.order.slice().reverse(), ...[...G.recent].filter(id => !G.used.has(id))].slice(0, 220));
+  setTimeout(() => {
+    $('final').textContent = score;
+    $('best2').textContent = Math.max(best, score);
+    $('newbest').textContent = score > best && score > 0 ? 'New best on this phone. ' : '';
+    $('list').innerHTML = G.log.map(r => `<li class="${r.ok ? 'ok' : 'no'}"><span>${esc(r.term)}</span><em>${r.ok ? 'Got it' : r.last ? 'Time' : 'Passed'}</em></li>`).join('');
+    f.className = '';
+    show('done');
+  }, 1300);
+}
+
+// ---- input: the phone's flips (above); swipes only when the motion sensors are off; arrow keys and buttons on a computer
+let sy = null;
+$('play').addEventListener('pointerdown', e => { sy = e.clientY; });
+$('play').addEventListener('pointerup', e => {
+  if (sy == null || !G || !G.touch) { sy = null; return; }
+  const dy = e.clientY - sy; sy = null;
+  if (dy < -45) act('ok'); else if (dy > 45) act('pass');
+});
+$('play').addEventListener('pointercancel', () => { sy = null; });
+addEventListener('keydown', e => {
+  if ($('play').hidden) return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); act('ok'); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); act('pass'); }
+});
+$('kok').addEventListener('click', () => act('ok'));
+$('kpass').addEventListener('click', () => act('pass'));
+addEventListener('resize', layout);
+if (screen.orientation) screen.orientation.addEventListener('change', layout);
+
+$('start').addEventListener('click', start);
+$('again').addEventListener('click', start);
+$('homebtn').addEventListener('click', () => { G = null; landscape(false); rot = 0; layout(); renderHome(); });
+$('mute').addEventListener('click', () => { muted = !muted; store.set('bvs-guess-muted', muted); renderHome(); });
+$('swap').checked = swap;
+$('swap').addEventListener('change', () => { swap = $('swap').checked; store.set('bvs-guess-swap', swap); });
+if (!window.isSecureContext) { $('note').hidden = false; $('note').textContent = 'Open the game from its https link: phones only share their motion sensors with secure pages.'; }
+
+const boot = d => { if (d && typeof d.muted === 'boolean') muted = d.muted; renderHome(); };
+window.claude?.hot?.snapshot?.(() => ({muted}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+window.__guess = {TERMS, target, M};   // for checking the ladder and the sensors from the console
+}
+</script>
+</body>
+</html>
