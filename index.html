@@ -34,12 +34,41 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Poppins,system-
 .switch input:checked::after{left:21px}
 .switch input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #note{font-size:15px;color:var(--hot);margin:0;max-width:40ch}
+/* team setup */
+#setup{align-items:center;overflow-y:auto;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.teamset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.teamset legend{font-weight:700;font-size:20px;margin-bottom:6px;padding:0}
+.teamset label{font-size:14px;color:var(--soft);margin-top:4px}
+.teamset input{font:500 16px Poppins,system-ui,sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);width:100%}
+.teamset input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.order{margin:0;padding:0 0 0 20px;color:var(--soft);font-size:15px;display:grid;gap:4px}
+.order b{color:var(--fg);font-weight:600}
+/* hand-over, team total and final screens */
+.tw{flex:1;display:grid;gap:20px 40px;align-content:center;width:100%;max-width:980px;margin:0 auto;min-height:0}
+#stage.land .tw{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+.tl{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.kick{color:var(--gold);font-weight:600;font-size:clamp(15px,3.6vmin,20px)}
+.dark h2{margin:0;font-size:clamp(30px,8.5vmin,56px);line-height:1.05;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.dark .sub{margin:0;font-size:clamp(16px,4vmin,22px);color:#c9c4bb}
+.big{font-size:clamp(72px,24vmin,150px);font-weight:800;line-height:.9;color:var(--gold);font-variant-numeric:tabular-nums}
+.dark .btn{background:var(--cream);color:var(--ink);min-height:56px}
+.dark .btn.ghost{background:#262c31;color:var(--cream)}
+.dark .link{color:var(--cream)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.team{background:#1c2125;border-radius:16px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.team.now{outline:2px solid var(--gold)}
+.team .tn{font-weight:700;font-size:clamp(15px,3.8vmin,20px);overflow-wrap:anywhere}
+.team .tt{font-size:clamp(34px,10vmin,60px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.team .pl{display:flex;justify-content:space-between;gap:8px;font-size:clamp(13px,3.2vmin,16px);color:#c9c4bb}
+.team .pl span{overflow-wrap:anywhere}
+.team .pl b{color:var(--cream);font-variant-numeric:tabular-nums}
+.team.win .tt{color:var(--gold)}
 /* results laid out sideways: score and buttons on the left, the round's words on the right */
 #stage.land #done .wrap{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:36px;row-gap:12px;align-content:start}
 #stage.land #done .wrap>*{grid-column:1}
 #stage.land #done #list{grid-column:2;grid-row:1 / span 4;columns:2 150px;column-gap:24px}
 #stage.land #done #list li{break-inside:avoid;padding:8px 0;font-size:15px}
-#stage.land #final{font-size:clamp(72px,22vmin,140px)}
+#stage.land #dscore{font-size:clamp(72px,22vmin,140px)}
 .mono{display:block;height:20px;width:auto;aspect-ratio:1660/600;color:currentColor}
 h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
 .btn{appearance:none;border:0;border-radius:16px;font:600 19px/1 Poppins,system-ui,sans-serif;min-height:64px;padding:0 28px;cursor:pointer;background:var(--fg);color:var(--bg)}
@@ -98,7 +127,7 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
 /* results */
 #done{align-items:center;overflow-y:auto;touch-action:pan-y}
 .wrap{display:flex;flex-direction:column;gap:18px;padding-block:8px}
-#final{font-size:clamp(96px,30vw,168px);font-weight:800;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#dscore{font-size:clamp(96px,30vw,168px);font-weight:800;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .final{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .final p{margin:0 0 10px;color:var(--soft);font-size:17px}
 .final b{color:var(--fg)}
@@ -127,14 +156,72 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
       <li><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span><b>One minute</b> to get as many as you can</span></li>
       <li><svg viewBox="0 0 24 24"><path d="M5 20v-4M10 20v-8M15 20v-12M20 20V4"/></svg><span>Starts easy and <b>gets harder</b> with every correct guess</span></li>
     </ul>
-    <button class="btn" id="start" type="button">Start</button>
+    <div class="btns"><button class="btn" id="teamgo" type="button">Team game</button><button class="btn ghost" id="start" type="button">Quick round</button></div>
     <p id="note" hidden></p>
     <div class="row"><span>Best on this phone: <b id="best">0</b></span><label class="switch" for="swap"><input type="checkbox" id="swap">Swap flip directions</label></div>
   </div>
   <div class="tag">Business Vibe Scene</div>
 </section>
 
+<section id="setup" class="screen" hidden>
+  <form class="wrap" id="setupform" autocomplete="off">
+    <div class="top"><svg class="mono" role="img" aria-label="BVS"><use href="#bvs"/></svg><button class="link" id="setupback" type="button">Back</button></div>
+    <h1>Teams</h1>
+    <p class="lede">Two teams, two players each. In a team's first round player 2 holds the phone and the points go to player 1; in its second round they swap.</p>
+    <fieldset class="teamset"><legend>Team 1</legend>
+      <label for="t1">Team name</label><input id="t1" maxlength="18" placeholder="Team 1">
+      <label for="t1p1">Player 1</label><input id="t1p1" maxlength="18" placeholder="Player 1">
+      <label for="t1p2">Player 2</label><input id="t1p2" maxlength="18" placeholder="Player 2">
+    </fieldset>
+    <fieldset class="teamset"><legend>Team 2</legend>
+      <label for="t2">Team name</label><input id="t2" maxlength="18" placeholder="Team 2">
+      <label for="t2p1">Player 1</label><input id="t2p1" maxlength="18" placeholder="Player 1">
+      <label for="t2p2">Player 2</label><input id="t2p2" maxlength="18" placeholder="Player 2">
+    </fieldset>
+    <ol class="order" id="order"></ol>
+    <button class="btn" id="matchgo" type="submit">Start match</button>
+  </form>
+</section>
+
 <div id="stage">
+<section id="turn" class="screen dark" hidden>
+  <div class="tw">
+    <div class="tl">
+      <div class="kick" id="tround">Round 1 of 2</div>
+      <h2 id="tname">Player 1's turn</h2>
+      <p class="sub" id="thold">Hand the phone to Player 2</p>
+      <div class="btns"><button class="btn" id="roundgo" type="button">Start round</button></div>
+      <button class="link" id="quit" type="button">End match</button>
+    </div>
+    <div class="board" id="tboard"></div>
+  </div>
+</section>
+
+<section id="total" class="screen dark" hidden>
+  <div class="tw">
+    <div class="tl">
+      <div class="kick" id="xkick">Round 2 of 2 done</div>
+      <h2 id="xname">Team 1 total</h2>
+      <div class="big" id="xbig">0</div>
+      <p class="sub" id="xsum">0 + 0</p>
+      <div class="btns"><button class="btn" id="cont2" type="button">Continue</button></div>
+    </div>
+    <div class="board" id="xboard"></div>
+  </div>
+</section>
+
+<section id="final" class="screen dark" hidden>
+  <div class="tw">
+    <div class="tl">
+      <div class="kick">Final score</div>
+      <h2 id="fwin">Team 1 wins</h2>
+      <div class="btns"><button class="btn" id="rematch" type="button">Rematch</button><button class="btn ghost" id="newteams" type="button">New teams</button></div>
+      <button class="link" id="finalhome" type="button">Home</button>
+    </div>
+    <div class="board" id="fboard"></div>
+  </div>
+</section>
+
 <section id="ready" class="screen dark" hidden>
   <p id="rmsg">Phone on your forehead</p>
   <div id="count">3</div>
@@ -154,7 +241,7 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
     <p id="sub"></p>
   </div>
   <div class="foot">
-    <div id="score"><small>Score</small><span id="pts">0</span></div>
+    <div id="score"><small id="who">Score</small><span id="pts">0</span></div>
     <div class="desk"><button class="mini" id="kpass" type="button">Pass (↓)</button><button class="mini" id="kok" type="button">Correct (↑)</button></div>
     <div class="hint" id="hint">Screen up: correct<br>Screen down: pass</div>
   </div>
@@ -164,9 +251,9 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
 <section id="done" class="screen" hidden>
   <div class="wrap">
     <div class="top"><svg class="mono" role="img" aria-label="BVS"><use href="#bvs"/></svg></div>
-    <h1>Time's up</h1>
-    <div class="final"><div id="final">0</div><p>correct<br><span id="newbest"></span>Best <b id="best2">0</b></p></div>
-    <div class="btns"><button class="btn" id="again" type="button">Play again</button><button class="btn ghost" id="homebtn" type="button">Home</button></div>
+    <h1 id="dtitle">Time's up</h1>
+    <div class="final"><div id="dscore">0</div><p>correct<br><span id="newbest"></span><span id="bestline">Best <b id="best2">0</b></span></p></div>
+    <div class="btns"><button class="btn" id="cont" type="button" hidden>Continue</button><button class="btn" id="again" type="button">Play again</button><button class="btn ghost" id="homebtn" type="button">Home</button></div>
     <ol id="list"></ol>
   </div>
 </section>
@@ -175,7 +262,7 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
 <script>
 {
 const $ = id => document.getElementById(id);
-const ROUND = 60;                       // seconds per game
+const ROUND = Math.min(60, Math.max(3, +new URLSearchParams(location.search).get('round') || 60));   // seconds per round (?round=6 for testing)
 const CATS = {m: 'Money', k: 'Marketing', l: 'Sales', w: 'Workplace', o: 'Operations', s: 'Startups',
   e: 'Economics', i: 'Investing', x: 'Strategy', g: 'Legal', t: 'Tech'};
 
@@ -265,8 +352,8 @@ async function wake(on) {
 }
 
 // ---- screens
-const SCREENS = ['home', 'ready', 'play', 'done'];
-const show = id => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); $('stage').hidden = id === 'home'; };
+const SCREENS = ['home', 'setup', 'turn', 'ready', 'play', 'done', 'total', 'final'];
+const show = id => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); $('stage').hidden = id === 'home' || id === 'setup'; };
 
 function renderHome() {
   $('best').textContent = store.get('bvs-guess-best', 0);
@@ -349,9 +436,11 @@ function start() {
   const R = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;
   const perm = typeof R === 'function' ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
   const land = landscape(true);
-  G = {correct: 0, used: new Set(), order: [], log: [], recent: new Set(store.get('bvs-guess-recent', [])),
+  // in a match every round draws from the match's pool, so no word comes up twice in one match
+  G = {correct: 0, used: MATCH ? MATCH.used : new Set(), order: [], log: [], recent: new Set(store.get('bvs-guess-recent', [])),
     lastCat: '', cur: null, running: false, lock: false, endAt: 0, lastTick: 0, touch: false};
   $('pts').textContent = '0';
+  if (MATCH) { const r = roleOf(MATCH.step); $('who').textContent = `${r.t.p[r.scorer]} · ${r.t.name}`; } else $('who').textContent = 'Score';
   $('play').classList.remove('hurry');
   $('flash').className = ''; $('flash').textContent = '';
   $('hint').innerHTML = swap ? 'Screen down: correct<br>Screen up: pass' : 'Screen up: correct<br>Screen down: pass';
@@ -391,19 +480,21 @@ function countdown() {
     G.running = true; G.endAt = performance.now() + ROUND * 1000;
     put(pick());
     requestAnimationFrame(tick);
+    G.iv = setInterval(clock, 250);   // backup clock: screen-refresh ticks stop when the page isn't drawing
   };
   setTimeout(step, 1000);
 }
 
-function tick() {
-  if (!G || !G.running) return;
+function clock() {                    // updates the timer; ends the round at zero. Returns true while time is left
+  if (!G || !G.running) return false;
   const left = Math.max(0, G.endAt - performance.now()), s = Math.ceil(left / 1000);
   $('secs').textContent = s;
   $('fill').style.width = (left / (ROUND * 10)) + '%';
   if (s <= 10 && s > 0 && s !== G.lastTick) { G.lastTick = s; SFX.tick(); $('play').classList.add('hurry'); }
-  if (left <= 0) return end();
-  requestAnimationFrame(tick);
+  if (left <= 0) { end(); return false; }
+  return true;
 }
+function tick() { if (clock()) requestAnimationFrame(tick); }
 
 function act(kind) {
   if (!G || !G.running || G.lock) return;
@@ -420,22 +511,99 @@ function act(kind) {
 }
 
 function end() {
-  G.running = false;
+  if (!G || !G.running) return;
+  G.running = false; clearInterval(G.iv);
   if (G.cur && !G.lock) G.log.push({term: G.cur.term, ok: false, last: true});
   SFX.end(); buzz(300); wake(false);
   const f = $('flash'); f.className = 'end'; f.textContent = "Time's up";
   const best = store.get('bvs-guess-best', 0), score = G.correct;
-  if (score > best) store.set('bvs-guess-best', score);
   store.set('bvs-guess-recent', [...G.order.slice().reverse(), ...[...G.recent].filter(id => !G.used.has(id))].slice(0, 220));
+  let title = "Time's up";
+  if (MATCH) {                       // the round's points belong to its scoring player
+    const r = roleOf(MATCH.step);
+    r.t.s[r.scorer] = score;
+    title = `${r.t.p[r.scorer]} scored`;
+  } else if (score > best) store.set('bvs-guess-best', score);
   setTimeout(() => {
-    $('final').textContent = score;
+    $('dtitle').textContent = title;
+    $('dscore').textContent = score;
     $('best2').textContent = Math.max(best, score);
-    $('newbest').textContent = score > best && score > 0 ? 'New best on this phone. ' : '';
+    $('bestline').hidden = !!MATCH;
+    $('newbest').textContent = !MATCH && score > best && score > 0 ? 'New best on this phone. ' : '';
+    $('cont').hidden = !MATCH; $('again').hidden = !!MATCH;
+    $('homebtn').textContent = MATCH ? 'End match' : 'Home';
     $('list').innerHTML = G.log.map(r => `<li class="${r.ok ? 'ok' : 'no'}"><span>${esc(r.term)}</span><em>${r.ok ? 'Got it' : r.last ? 'Time' : 'Passed'}</em></li>`).join('');
     f.className = '';
     show('done');
   }, 1300);
 }
+
+// ---- team match: each team's round 1, then each team's round 2
+// Round 1: player 2 holds the phone and the points go to player 1. Round 2: they swap.
+const ORDER = [[0, 1], [1, 1], [0, 2], [1, 2]];      // [team, round]
+let MATCH = null;
+const SETUP_IDS = [['t1', 't1p1', 't1p2'], ['t2', 't2p1', 't2p2']];
+function roleOf(step) {
+  const [ti, r] = ORDER[step], t = MATCH.teams[ti];
+  return {ti, r, t, scorer: r === 1 ? 0 : 1, holder: r === 1 ? 1 : 0};
+}
+const tot = t => (t.s[0] || 0) + (t.s[1] || 0);
+function board(now, win) {
+  return MATCH.teams.map((t, i) => `<div class="team${i === now ? ' now' : ''}${win != null && (win === i || win === -1) ? ' win' : ''}">
+    <div class="tn">${esc(t.name)}</div><div class="tt">${tot(t)}</div>
+    ${t.p.map((p, j) => `<div class="pl"><span>${esc(p)}</span><b>${t.s[j] == null ? '–' : t.s[j]}</b></div>`).join('')}</div>`).join('');
+}
+function openSetup() {
+  const saved = store.get('bvs-guess-teams', []);
+  SETUP_IDS.forEach((ids, i) => ids.forEach((id, j) => { const v = saved[i] && saved[i][j]; $(id).value = typeof v === 'string' ? v : ''; }));
+  renderOrder();
+  show('setup');
+}
+function readSetup() {
+  const raw = SETUP_IDS.map(ids => ids.map(id => $(id).value.trim().slice(0, 18)));
+  store.set('bvs-guess-teams', raw);
+  return raw.map((r, i) => ({name: r[0] || `Team ${i + 1}`, p: [r[1] || 'Player 1', r[2] || 'Player 2'], s: [null, null]}));
+}
+function renderOrder() {            // the match running order, from the names typed so far
+  const teams = SETUP_IDS.map((ids, i) => ({name: $(ids[0]).value.trim() || `Team ${i + 1}`, p: [$(ids[1]).value.trim() || 'Player 1', $(ids[2]).value.trim() || 'Player 2']}));
+  $('order').innerHTML = ORDER.map(([ti, r]) => {
+    const t = teams[ti], sc = r === 1 ? 0 : 1, ho = r === 1 ? 1 : 0;
+    return `<li><b>${esc(t.name)}, round ${r}:</b> ${esc(t.p[sc])} scores, ${esc(t.p[ho])} holds the phone</li>`;
+  }).join('');
+}
+function newMatch(teams) {
+  MATCH = {teams, step: 0, used: new Set()};
+  showTurn();
+}
+function showTurn() {
+  const {ti, r, t, scorer, holder} = roleOf(MATCH.step);
+  $('tround').textContent = `Round ${r} of 2 · ${t.name}`;
+  $('tname').textContent = `${t.p[scorer]}'s turn`;
+  $('thold').textContent = `Hand the phone to ${t.p[holder]}`;
+  $('tboard').innerHTML = board(ti);
+  $('quit').textContent = 'End match';
+  show('turn'); layout();
+}
+function nextStep() {
+  MATCH.step += 1;
+  if (MATCH.step < ORDER.length) return showTurn();
+  const [a, b] = MATCH.teams.map(tot);
+  const win = a === b ? -1 : a > b ? 0 : 1;
+  $('fwin').textContent = win === -1 ? "It's a tie" : `${MATCH.teams[win].name} wins`;
+  $('fboard').innerHTML = board(null, win);
+  show('final'); layout();
+}
+function afterRound() {             // after a team's second round, its total; otherwise straight on
+  const {ti, r, t} = roleOf(MATCH.step);
+  if (r === 1) return nextStep();
+  $('xkick').textContent = `${t.name} · both rounds done`;
+  $('xname').textContent = `${t.name} total`;
+  $('xbig').textContent = tot(t);
+  $('xsum').textContent = `${t.p[0]} ${t.s[0] || 0} + ${t.p[1]} ${t.s[1] || 0}`;
+  $('xboard').innerHTML = board(ti);
+  show('total'); layout();
+}
+function goHome() { if (G) clearInterval(G.iv); G = null; MATCH = null; landscape(false); rot = 0; layout(); renderHome(); }
 
 // ---- input: the phone's flips (above); swipes only when the motion sensors are off; arrow keys and buttons on a computer
 let sy = null;
@@ -456,9 +624,30 @@ $('kpass').addEventListener('click', () => act('pass'));
 addEventListener('resize', layout);
 if (screen.orientation) screen.orientation.addEventListener('change', layout);
 
-$('start').addEventListener('click', start);
+$('start').addEventListener('click', () => { MATCH = null; start(); });
 $('again').addEventListener('click', start);
-$('homebtn').addEventListener('click', () => { G = null; landscape(false); rot = 0; layout(); renderHome(); });
+let homeArmed = 0;
+$('homebtn').addEventListener('click', () => {
+  if (!MATCH || Date.now() - homeArmed < 3000) return goHome();
+  homeArmed = Date.now(); $('homebtn').textContent = 'Tap again to end';
+  setTimeout(() => { if (MATCH) $('homebtn').textContent = 'End match'; }, 3000);
+});
+$('teamgo').addEventListener('click', openSetup);
+$('setupback').addEventListener('click', renderHome);
+$('setupform').addEventListener('input', renderOrder);
+$('setupform').addEventListener('submit', e => { e.preventDefault(); newMatch(readSetup()); });
+$('roundgo').addEventListener('click', start);
+$('cont').addEventListener('click', afterRound);
+$('cont2').addEventListener('click', nextStep);
+$('rematch').addEventListener('click', () => newMatch(MATCH.teams.map(t => ({name: t.name, p: t.p.slice(), s: [null, null]}))));
+$('newteams').addEventListener('click', () => { MATCH = null; landscape(false); rot = 0; layout(); openSetup(); });
+$('finalhome').addEventListener('click', goHome);
+let quitArmed = 0;                  // ending a match takes two taps, so a stray tap can't wipe the scores
+$('quit').addEventListener('click', () => {
+  if (Date.now() - quitArmed < 3000) return goHome();
+  quitArmed = Date.now(); $('quit').textContent = 'Tap again to end the match';
+  setTimeout(() => { if (!$('turn').hidden) $('quit').textContent = 'End match'; }, 3000);
+});
 $('mute').addEventListener('click', () => { muted = !muted; store.set('bvs-guess-muted', muted); renderHome(); });
 $('swap').checked = swap;
 $('swap').addEventListener('change', () => { swap = $('swap').checked; store.set('bvs-guess-swap', swap); });
