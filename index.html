@@ -23,8 +23,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Poppins,system-
   padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .dark{background:var(--ink);color:var(--cream)}
 /* the game screens live in a stage that is turned sideways when the phone won't rotate the page itself */
-#stage{position:fixed;inset:0}
-#stage .screen{position:absolute}
+#stage{position:fixed;inset:0;pointer-events:none}   /* an empty stage must not swallow taps meant for the home screen */
+#stage .screen{position:absolute;pointer-events:auto}
 #stage.rot{inset:auto;left:50%;top:50%}
 #stage.rot .screen{padding:18px 24px}
 .switch{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;color:var(--soft);cursor:pointer}
@@ -48,7 +48,7 @@ h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0;font-weight:800;let
 .link{appearance:none;background:none;border:0;padding:10px 0;min-height:44px;font:500 15px Poppins,system-ui,sans-serif;color:var(--fg);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 
 /* home */
-#home{align-items:center}
+#home{align-items:center;overflow-y:auto;touch-action:pan-y}
 .top,.hero,.wrap{width:100%;max-width:540px}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px}
@@ -266,7 +266,7 @@ async function wake(on) {
 
 // ---- screens
 const SCREENS = ['home', 'ready', 'play', 'done'];
-const show = id => SCREENS.forEach(s => { $(s).hidden = s !== id; });
+const show = id => { SCREENS.forEach(s => { $(s).hidden = s !== id; }); $('stage').hidden = id === 'home'; };
 
 function renderHome() {
   $('best').textContent = store.get('bvs-guess-best', 0);
